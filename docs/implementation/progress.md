@@ -7,7 +7,7 @@ This file is the durable handoff between coding sessions.
 | P0-01 | Done | Gradle 9.9.3 wrapper (checksum-pinned), JDK 21 toolchain, version catalog, `:modules:aircraft-domain` with isolation test: 3 tests, 0 failures |
 | P0-02 | Done | `:apps:simulation-service` on Spring Boot 4.2.0; health test 2 tests, 0 failures; domain runtime classpath Spring-free; local `/actuator/health` UP |
 | P0-03 | Done | Compose KRaft broker + declared-topic provisioning; `KafkaRecordPublisher`; Testcontainers round trip `integrationTest` 2 tests, 0 failures |
-| P0-04 | In progress | CI workflow and developer docs written; fresh clone build + integration tests green locally; workflow not yet run (no remote) |
+| P0-04 | Done | GitHub Actions `build` + `integration` jobs green on first run; developer setup in README; fresh clone build + integration tests green; LF fix for container-mounted files |
 
 ## Session log
 
@@ -80,7 +80,7 @@ This file is the durable handoff between coding sessions.
 - **Decisions requiring owner review:** ADR-003 remains Proposed.
 - **Next ticket:** P0-04.
 
-### 2026-12-08 / P0-04 (in progress) / branch `p0-04-ci`
+### 2026-12-08 / P0-04 / branch `p0-04-ci`
 - **Requirements and ADRs referenced:** roadmap.md P0-04; repository.md (CI layout, toolchain note); ADR-022 (fresh clone build); test-strategy.md.
 - **Setup:** local `main` fast-forwarded to P0-03 (`3a12849`); branch `p0-04-ci` from it.
 - **Changes made:**
@@ -94,12 +94,13 @@ This file is the durable handoff between coding sessions.
   - README commands: `docker compose up -d --wait kafka` → healthy; `kafka-init` → exit 1 before fix, exit 0 after (and 0 again on re-run, 3 partitions); `./gradlew :apps:simulation-service:bootRun` → started in ~2.1 s; `GET /actuator/health` → `{"groups":["liveness","readiness"],"status":"UP"}`; `docker compose down -v` → clean.
   - `validate-wrappers` input confirmed in setup-gradle `action.yml` at the pinned SHA.
 - **Unverified / limitations:**
-  - The workflow has never run: no Git remote and no `gh` CLI. No YAML/actionlint check (tools not installed). "Pipeline passes" stays open until pushed and green.
-  - The fresh clone was taken on Windows only; Linux checkout behaviour will first be exercised by CI.
+  - No YAML/actionlint check was run locally (tools not installed); the workflow was validated by its first GitHub run instead.
+  - CI integration tests use Testcontainers on GitHub-hosted Ubuntu; Compose itself is not exercised in CI.
+  - Local fresh clone was Windows only; Linux checkout is exercised by CI (green).
   - `bootRun` with Compose up does not exercise a host Kafka client (the app does not publish on startup); P0-03 limitation unchanged.
-- **Remaining for Done:** add remote, push, CI green on both jobs.
+- **CI evidence:** remote `origin` = `github.com/McCabe0/atc-si` (private); pushed `main` and `p0-04-ci`; first workflow run on `p0-04-ci` (commit `da5fbc3`): `Build and unit tests` and `Kafka integration tests (Docker)` both passed (reported by owner from the GitHub UI; run status not readable from this machine without `gh`).
 - **Decisions requiring owner review:** ADR-003 still Proposed.
-- **Next ticket:** P1-01 (after P0-04 CI is green).
+- **Next ticket:** P1-01.
 
 ## Session log template
 - Date / ticket / branch:
