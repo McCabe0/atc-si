@@ -4,7 +4,7 @@ Agreed in principle = user confirmed the goal, not every implementation detail. 
 
 | ID | Decision | Status |
 |---|---|---|
-| ADR-001 | [Event-driven architecture](001-event-driven-architecture.md) | Agreed in principle |
+| ADR-001 | [Event-driven architecture](001-event-driven-architecture.md) | Accepted (2026-12-08) |
 | ADR-002 | [Concurrent aircraft execution](002-concurrent-aircraft-execution.md) | Agreed in principle |
 | ADR-003 | [Kafka topics and partitioning](003-kafka-topics-and-partitioning.md) | Proposed |
 | ADR-004 | [Aircraft lifecycle state machine](004-aircraft-lifecycle-state-machine.md) | Proposed |
@@ -24,8 +24,8 @@ Agreed in principle = user confirmed the goal, not every implementation detail. 
 | ADR-018 | [Message delivery guarantees](018-message-delivery-guarantees.md) | Proposed |
 | ADR-019 | [Backpressure and load shedding](019-backpressure-and-load-shedding.md) | Proposed |
 | ADR-020 | [Simulation and observation isolation](020-simulation-and-observation-isolation.md) | Agreed in principle |
-| ADR-021 | [Hexagonal architecture](021-hexagonal-architecture.md) | Proposed |
-| ADR-022 | [Gradle multi-module monorepo](022-gradle-multi-module-monorepo.md) | Proposed |
+| ADR-021 | [Hexagonal architecture](021-hexagonal-architecture.md) | Accepted (2026-12-08) |
+| ADR-022 | [Gradle multi-module monorepo](022-gradle-multi-module-monorepo.md) | Accepted (2026-12-08) |
 | ADR-023 | [Interchangeable concurrency engines](023-interchangeable-concurrency-engines.md) | Proposed |
 | ADR-024 | [Controller authority and state ownership](024-controller-authority-and-state-ownership.md) | Proposed |
 | ADR-025 | [Event schema versioning](025-event-schema-versioning.md) | Proposed |
@@ -33,7 +33,7 @@ Agreed in principle = user confirmed the goal, not every implementation detail. 
 | ADR-027 | [Traditional radar rendering](027-traditional-radar-rendering.md) | Proposed |
 | ADR-028 | [Distributed ownership and failover](028-distributed-ownership-and-failover.md) | Deferred |
 | ADR-029 | [Worldwide coordinate system](029-worldwide-coordinate-system.md) | Deferred |
-| ADR-030 | [Microservice extraction strategy](030-microservice-extraction-strategy.md) | Proposed |
+| ADR-030 | [Microservice extraction strategy](030-microservice-extraction-strategy.md) | Accepted (2026-12-08) |
 
 ## ADR update template
 

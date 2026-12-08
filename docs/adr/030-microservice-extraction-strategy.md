@@ -1,7 +1,7 @@
 # ADR-030: Microservice extraction strategy
 
-**Status:** Proposed  
-**Review date:** TBD  
+**Status:** Accepted (owner approval 2026-12-08, P0-01)  
+**Review date:** 2026-12-08  
 **Scope:** educational simulator only
 
 ## Context and decision drivers

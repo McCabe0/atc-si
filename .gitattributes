@@ -1,0 +1,13 @@
+# Normalise text to LF in the repository; check out platform-native by default.
+* text=auto
+
+# Shell scripts must stay LF or they fail on Linux/macOS CI.
+gradlew text eol=lf
+*.sh    text eol=lf
+
+# Windows batch scripts need CRLF.
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# Binary artefacts.
+*.jar   binary

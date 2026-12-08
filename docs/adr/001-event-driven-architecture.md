@@ -1,7 +1,7 @@
 # ADR-001: Event-driven architecture
 
-**Status:** Agreed in principle  
-**Review date:** TBD  
+**Status:** Accepted (owner approval 2026-12-08, P0-01)  
+**Review date:** 2026-12-08  
 **Scope:** educational simulator only
 
 ## Context and decision drivers
