@@ -15,6 +15,45 @@ Suggested first prompt:
 
 > Read CLAUDE.md, README.md, docs/requirements/scope.md, docs/architecture/system-design.md, docs/adr/README.md and docs/implementation/roadmap.md. Inspect the repository, then propose a small implementation plan for P0-01 only. Identify assumptions, planned files and acceptance tests. Do not implement subsequent tasks. Ask me to approve your plan before editing.
 
+## Developer setup
+
+### Prerequisites
+
+| Tool | Needed for | Notes |
+|---|---|---|
+| JDK 17+ on `JAVA_HOME` | Running Gradle | Any JDK 17–27 can launch the wrapper. |
+| JDK 21+ installed | Compiling and tests (toolchain) | Gradle auto-detects installed JDKs; nothing is downloaded. Check with `./gradlew javaToolchains`. |
+| Docker | Integration tests and local Kafka only | Not needed for `./gradlew build`. |
+| Git | Clone | `.gitattributes` keeps `gradlew` and `*.sh` LF so they run on Linux/macOS. |
+
+No other installs: the Gradle wrapper (9.9.3, checksum-pinned) downloads Gradle itself.
+
+### Commands
+
+```bash
+git clone <repo-url> && cd <repo>
+
+./gradlew build                                         # compile + unit tests; no Docker, no Kafka
+./gradlew :apps:simulation-service:integrationTest      # Kafka round-trip via Testcontainers; needs Docker running
+
+docker compose up -d          # local Kafka on 127.0.0.1:9092 + creates topics from infrastructure/kafka/topics.txt
+docker compose ps             # kafka healthy; kafka-init exited 0
+docker compose down -v        # stop and discard all local Kafka data
+
+./gradlew :apps:simulation-service:bootRun              # app on http://127.0.0.1:8081
+curl http://127.0.0.1:8081/actuator/health              # "status":"UP" (details hidden)
+```
+
+On Windows use `gradlew.bat` (or `./gradlew` from Git Bash). CI (`.github/workflows/ci.yml`) runs the same two Gradle commands as separate jobs: `build` and `integration`.
+
+### Troubleshooting
+
+- **`JAVA_HOME is set to an invalid directory`**: point `JAVA_HOME` at an installed JDK 17+ and restart the terminal/IDE.
+- **`No matching toolchains found for requested specification: {languageVersion=21}`**: install a JDK 21+; `./gradlew javaToolchains` lists what Gradle sees.
+- **Integration tests fail with `Could not find a valid Docker environment`**: start Docker; plain `./gradlew build` does not need it.
+- **IntelliJ**: open/link the root `settings.gradle.kts`, never a module build file.
+- **Git Bash + `docker compose exec`**: prefix with `MSYS_NO_PATHCONV=1` so container paths are not rewritten.
+
 ## Documentation map
 
 | File | Purpose |

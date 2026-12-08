@@ -7,6 +7,7 @@ This file is the durable handoff between coding sessions.
 | P0-01 | Done | Gradle 9.9.3 wrapper (checksum-pinned), JDK 21 toolchain, version catalog, `:modules:aircraft-domain` with isolation test: 3 tests, 0 failures |
 | P0-02 | Done | `:apps:simulation-service` on Spring Boot 4.2.0; health test 2 tests, 0 failures; domain runtime classpath Spring-free; local `/actuator/health` UP |
 | P0-03 | Done | Compose KRaft broker + declared-topic provisioning; `KafkaRecordPublisher`; Testcontainers round trip `integrationTest` 2 tests, 0 failures |
+| P0-04 | In progress | CI workflow and developer docs written; fresh clone build + integration tests green locally; workflow not yet run (no remote) |
 
 ## Session log
 
@@ -78,6 +79,27 @@ This file is the durable handoff between coding sessions.
   - Same-key test shows per-key placement only while the partition count is fixed; adding partitions remaps keys (to be covered by ADR-003).
 - **Decisions requiring owner review:** ADR-003 remains Proposed.
 - **Next ticket:** P0-04.
+
+### 2026-12-08 / P0-04 (in progress) / branch `p0-04-ci`
+- **Requirements and ADRs referenced:** roadmap.md P0-04; repository.md (CI layout, toolchain note); ADR-022 (fresh clone build); test-strategy.md.
+- **Setup:** local `main` fast-forwarded to P0-03 (`3a12849`); branch `p0-04-ci` from it.
+- **Changes made:**
+  - `.github/workflows/ci.yml`: on push and PR; `contents: read`; jobs `build` (`./gradlew build`) and `integration` (`docker version`, then `./gradlew :apps:simulation-service:integrationTest`); Temurin 21 via setup-java; setup-gradle with wrapper validation; test reports uploaded on failure; actions pinned to commit SHAs; superseded runs cancelled.
+  - `README.md`: "Developer setup": prerequisites, commands (build, integration tests, Compose, bootRun, health), troubleshooting.
+  - `.gitattributes`: `infrastructure/** text eol=lf` (bug fix, see below).
+  - `repository.md`: action pins; CI toolchain decision (setup-java, still no auto-provisioning).
+- **Bug found by the fresh-clone check:** after the `main` fast-forward, Git (Windows, `text=auto`) checked out `infrastructure/kafka/topics.txt` with CRLF; `kafka-init` read partitions as `3\r` and exited 1 (`Cannot parse argument '3' of option partitions`). P0-03 passed only because the original file was LF. Fixed with the LF rule; files re-checked out as LF.
+- **Tests and exact results:**
+  - Fresh `git clone` of `3a12849` into a temp dir: `./gradlew build :apps:simulation-service:integrationTest` → BUILD SUCCESSFUL; `DomainModuleIsolationTest` 3/0 failures, `HealthEndpointTest` 2/0, `KafkaRoundTripIntegrationTest` 2/0. `gradlew` checked out executable.
+  - README commands: `docker compose up -d --wait kafka` → healthy; `kafka-init` → exit 1 before fix, exit 0 after (and 0 again on re-run, 3 partitions); `./gradlew :apps:simulation-service:bootRun` → started in ~2.1 s; `GET /actuator/health` → `{"groups":["liveness","readiness"],"status":"UP"}`; `docker compose down -v` → clean.
+  - `validate-wrappers` input confirmed in setup-gradle `action.yml` at the pinned SHA.
+- **Unverified / limitations:**
+  - The workflow has never run: no Git remote and no `gh` CLI. No YAML/actionlint check (tools not installed). "Pipeline passes" stays open until pushed and green.
+  - The fresh clone was taken on Windows only; Linux checkout behaviour will first be exercised by CI.
+  - `bootRun` with Compose up does not exercise a host Kafka client (the app does not publish on startup); P0-03 limitation unchanged.
+- **Remaining for Done:** add remote, push, CI green on both jobs.
+- **Decisions requiring owner review:** ADR-003 still Proposed.
+- **Next ticket:** P1-01 (after P0-04 CI is green).
 
 ## Session log template
 - Date / ticket / branch:

@@ -5,6 +5,9 @@
 gradlew text eol=lf
 *.sh    text eol=lf
 
+# Files mounted into Linux containers are read there: CRLF breaks parsing (e.g. "3\r" partitions).
+infrastructure/** text eol=lf
+
 # Windows batch scripts need CRLF.
 *.bat   text eol=crlf
 *.cmd   text eol=crlf
