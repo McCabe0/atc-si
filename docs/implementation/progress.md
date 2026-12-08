@@ -8,6 +8,7 @@ This file is the durable handoff between coding sessions.
 | P0-02 | Done | `:apps:simulation-service` on Spring Boot 4.2.0; health test 2 tests, 0 failures; domain runtime classpath Spring-free; local `/actuator/health` UP |
 | P0-03 | Done | Compose KRaft broker + declared-topic provisioning; `KafkaRecordPublisher`; Testcontainers round trip `integrationTest` 2 tests, 0 failures |
 | P0-04 | Done | GitHub Actions `build` + `integration` jobs green on first run; developer setup in README; fresh clone build + integration tests green; LF fix for container-mounted files |
+| P1-01 | In review | Typed IDs, units, `AircraftState` invariants and pure `AircraftReducer`; 27 domain tests green (30 incl. isolation); awaiting owner review and commit |
 
 ## Session log
 
@@ -101,6 +102,25 @@ This file is the durable handoff between coding sessions.
 - **CI evidence:** remote `origin` = `github.com/McCabe0/atc-si` (private); pushed `main` and `p0-04-ci`; first workflow run on `p0-04-ci` (commit `da5fbc3`): `Build and unit tests` and `Kafka integration tests (Docker)` both passed (reported by owner from the GitHub UI; run status not readable from this machine without `gh`).
 - **Decisions requiring owner review:** ADR-003 still Proposed.
 - **Next ticket:** P1-01.
+
+### 2026-12-08 / P1-01 (in review) / branch `p1-01-aircraft-domain`
+- **Requirements and ADRs referenced:** roadmap.md P1-01; ACR-002, ACR-004; ADR-004, ADR-021; domain-model.md; test-strategy.md.
+- **Owner decisions:** ADR-004 accepted (2026-12-08); rejections are returned as `TransitionResult.Rejected(reason)`, not thrown; a new aircraft starts at version 0; ground rule is one-way (PARKED/TAXIING/LANDED ⇒ altitude 0, other phases any altitude); callsign format 3 uppercase letters + 3 digits; `AircraftId` ≤ 20 chars of `[A-Za-z0-9-]`.
+- **Who wrote what:** owner wrote identifier, Position/Velocity/LogicalTick validation, the version check and the first reducer branches, plus the identifier/callsign/blank-ID tests; Claude scaffolded types, fixed review findings on request (Callsign/AircraftId `require`, inverted ground check, `else ->` syntax, BeginDescent edge), wrote `advance`/`rejected`, the remaining 9 reducer branches and the Position/Velocity/tick/state/reducer tests at the owner's request.
+- **Changes made:**
+  - `modules/aircraft-domain`, package `dev.airspace.aircraft`: `Identifiers.kt`, `Units.kt` (axis/heading convention), `AircraftPhase.kt`, `AircraftState.kt` (invariants: version ≥ 0; request pending ⇔ AWAITING_*; ground phase ⇒ altitude 0), `AircraftInput.kt` (11 sealed inputs), `AircraftEffect.kt`, `AircraftReducer.kt` (exhaustive `when` over inputs, no `else`; permission checks phase before request ID; Touchdown sets altitude 0).
+  - Tests: `UnitsAndIdentifiersTest` (8), `AircraftStateTest` (6), `AircraftReducerTest` (13: every legal edge; exhaustive phase × input rejection; hold effects; permission match/mismatch; duplicate permission; version/tick; touchdown altitude; LANDED terminal; determinism; full sequence with go-around). A compile-time `when` guard forces a sample for every new input type.
+  - `domain-model.md`: transition table (trigger/guard/effect), snapshot invariant, axis/heading convention. ADR-004 and register marked Accepted.
+- **Tests and exact results:**
+  - `gradlew :modules:aircraft-domain:test --rerun` → `AircraftReducerTest` 13/0 failures, `AircraftStateTest` 6/0, `UnitsAndIdentifiersTest` 8/0, `DomainModuleIsolationTest` 3/0.
+  - Mutation check: LiftOff temporarily allowed from PARKED → 2 reducer tests failed (exhaustive rejection, version); restored → green.
+  - `gradlew build` → BUILD SUCCESSFUL, no warnings. Domain runtime classpath still only `kotlin-stdlib:2.4.21`.
+- **Unverified / limitations:**
+  - Tick ordering (older tick than `lastTick`) is not checked; P1-02 scope.
+  - Altitude/phase coupling beyond the one-way ground rule deferred to movement (P1-02/P1-05).
+  - ID uniqueness is not enforced by the types; suggested scheme (session UUID, `AC-0001`, `<aircraft>-R<n>`) not yet written into docs.
+- **Remaining for Done:** owner review of the reducer and tests; commit; PR.
+- **Next ticket:** P1-02.
 
 ## Session log template
 - Date / ticket / branch:
