@@ -8,7 +8,7 @@ This file is the durable handoff between coding sessions.
 | P0-02 | Done | `:apps:simulation-service` on Spring Boot 4.2.0; health test 2 tests, 0 failures; domain runtime classpath Spring-free; local `/actuator/health` UP |
 | P0-03 | Done | Compose KRaft broker + declared-topic provisioning; `KafkaRecordPublisher`; Testcontainers round trip `integrationTest` 2 tests, 0 failures |
 | P0-04 | Done | GitHub Actions `build` + `integration` jobs green on first run; developer setup in README; fresh clone build + integration tests green; LF fix for container-mounted files |
-| P1-01 | In review | Typed IDs, units, `AircraftState` invariants and pure `AircraftReducer`; 27 domain tests green (30 incl. isolation); awaiting owner review and commit |
+| P1-01 | Done | Typed IDs, units, `AircraftState` invariants, pure `AircraftReducer` (ADR-004); 30 domain tests green; owner accepted 2026-12-08 (PR open, merge pending) |
 
 ## Session log
 
@@ -103,7 +103,7 @@ This file is the durable handoff between coding sessions.
 - **Decisions requiring owner review:** ADR-003 still Proposed.
 - **Next ticket:** P1-01.
 
-### 2026-12-08 / P1-01 (in review) / branch `p1-01-aircraft-domain`
+### 2026-12-08 / P1-01 / branch `p1-01-aircraft-domain`
 - **Requirements and ADRs referenced:** roadmap.md P1-01; ACR-002, ACR-004; ADR-004, ADR-021; domain-model.md; test-strategy.md.
 - **Owner decisions:** ADR-004 accepted (2026-12-08); rejections are returned as `TransitionResult.Rejected(reason)`, not thrown; a new aircraft starts at version 0; ground rule is one-way (PARKED/TAXIING/LANDED ⇒ altitude 0, other phases any altitude); callsign format 3 uppercase letters + 3 digits; `AircraftId` ≤ 20 chars of `[A-Za-z0-9-]`.
 - **Who wrote what:** owner wrote identifier, Position/Velocity/LogicalTick validation, the version check and the first reducer branches, plus the identifier/callsign/blank-ID tests; Claude scaffolded types, fixed review findings on request (Callsign/AircraftId `require`, inverted ground check, `else ->` syntax, BeginDescent edge), wrote `advance`/`rejected`, the remaining 9 reducer branches and the Position/Velocity/tick/state/reducer tests at the owner's request.
@@ -119,7 +119,7 @@ This file is the durable handoff between coding sessions.
   - Tick ordering (older tick than `lastTick`) is not checked; P1-02 scope.
   - Altitude/phase coupling beyond the one-way ground rule deferred to movement (P1-02/P1-05).
   - ID uniqueness is not enforced by the types; suggested scheme (session UUID, `AC-0001`, `<aircraft>-R<n>`) not yet written into docs.
-- **Remaining for Done:** owner review of the reducer and tests; commit; PR.
+- **Status:** owner marked Done 2026-12-08. Committed `d0a4d22`, pushed `p1-01-aircraft-domain`; PR opened by owner. CI result on this branch not observed from this machine (private repo, no `gh`); merge pending. P1-02 branches from this branch.
 - **Next ticket:** P1-02.
 
 ## Session log template
