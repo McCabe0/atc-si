@@ -1,0 +1,11 @@
+# State, persistence and recovery
+
+ADR-006, 018, 028. No CRUD database in MVP; not a claim that persistence is unnecessary.
+
+MVP: active aggregates in memory, telemetry/events retained in Kafka for inspection. Restart of an authoritative service invalidates current session; display FAILED and require reset to new session ID. Gateway can reconnect and rebuild best-effort projections; do not infer authority from them. Dedupe records retained for active session or a proven bounded retry window; expired IDs cannot silently become valid new permissions. Bound sessions and memory.
+
+V2 design target: authoritative domain events record all information needed for reconstruction, not just telemetry. Event reducers are pure. Persist event outcomes before making recovery-visible state changes, or define a transactional Kafka processing boundary for outputs and offsets. Design and test crash windows before claiming durable semantics. Snapshots include session, aggregate ID/type, version, last processed input offsets per partition, dedupe state and schema version. Snapshot and offsets must describe the same committed boundary. Recover from snapshot and subsequent events, verify versions and reject missing history. Use compacted snapshot topics only after design review; compaction is asynchronous, not a transaction.
+
+Replay modes: (1) read recorded history without emitting new commands; (2) deterministic re-simulation from recorded inputs/decisions with new session identity. Keep outputs separated. Retention for telemetry can be short, authoritative history long enough for recovery; archive scenario/event history later, subject to resource and provider policies. Reset creates a new timeline, never rewinds current state.
+
+Failure cases: duplicate delivery; input consumed but output failed; output committed but offset not acknowledged; service crash; rebalance while work in flight; snapshot corrupted; retained history truncated. MVP fail visibly on ambiguous authoritative state. V2 tests must establish recovery and idempotent outputs before multi-replica writers. Fencing requires an explicit epoch/ownership mechanism; Kafka group assignment alone does not protect all external effects.

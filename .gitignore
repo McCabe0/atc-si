@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Kotlin
+.kotlin/
+
+# IntelliJ
+.idea/
+*.iml
+out/
+
+# Node (radar view)
+node_modules/
+dist/
+
+# Local config and secrets
+.env
+*.local.*
+
+# OS
+.DS_Store
+Thumbs.db
