@@ -5,6 +5,23 @@ spring:
     virtual:
       # Platform threads first (ADR-002); virtual threads are a later comparison (ADR-023, P4-04).
       enabled: false
+  kafka:
+    # Local Compose broker by default; override with AIRSPACE_KAFKA_BOOTSTRAP_SERVERS.
+    bootstrap-servers: ${AIRSPACE_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      # Broker confirms only after all in-sync replicas have the record (messaging.md).
+      acks: all
+      properties:
+        # Stops broker-level duplicates from producer retries. Does NOT deduplicate
+        # domain messages: the same command sent twice is still two records (ADR-018).
+        enable.idempotence: true
+    consumer:
+      # Offsets are committed by the listener container after processing, never on a timer.
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+    listener:
+      # Commit each record's offset only after its handler returns successfully.
+      ack-mode: record
 
 server:
   # Local-only until security is designed (security-observability.md).

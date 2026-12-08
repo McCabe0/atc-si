@@ -1,0 +1,5 @@
+# Explicitly provisioned topics (messaging.md, ADR-003). One per line:
+#   <topic> <partitions>
+# Add a topic only when a ticket needs it. Changing partitions of a live topic
+# changes key -> partition routing; do not do it without a migration.
+sim.aircraft.telemetry.v1 3

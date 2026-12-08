@@ -6,7 +6,7 @@ This file is the durable handoff between coding sessions.
 |---|---|---|
 | P0-01 | Done | Gradle 9.9.3 wrapper (checksum-pinned), JDK 21 toolchain, version catalog, `:modules:aircraft-domain` with isolation test: 3 tests, 0 failures |
 | P0-02 | Done | `:apps:simulation-service` on Spring Boot 4.2.0; health test 2 tests, 0 failures; domain runtime classpath Spring-free; local `/actuator/health` UP |
-| P0-03 | Next | Local Kafka Compose and minimal Spring Kafka adapter |
+| P0-03 | Done | Compose KRaft broker + declared-topic provisioning; `KafkaRecordPublisher`; Testcontainers round trip `integrationTest` 2 tests, 0 failures |
 
 ## Session log
 
@@ -52,6 +52,32 @@ This file is the durable handoff between coding sessions.
   - Environment: IDE/session had a stale `JAVA_HOME` (`C:\Program Files\Java\jdk-17`); IntelliJ `.idea/gradle.xml` relinked to the root build. Restart IntelliJ to pick up the user `JAVA_HOME`.
 - **Decisions requiring owner review:** none.
 - **Next ticket:** P0-03.
+
+### 2026-12-08 / P0-03 / branch `p0-03-local-kafka`
+- **Requirements and ADRs referenced:** roadmap.md P0-03; messaging.md; ADR-003 (still Proposed), ADR-018; security-observability.md; test-strategy.md.
+- **Owner decisions:** owner writes the round-trip test bodies; provision only `sim.aircraft.telemetry.v1` (3 partitions) now, ADR-003 acceptance deferred; adapter lives in `simulation-service` (`adapters.kafka` package) until a second app needs it.
+- **Changes made:**
+  - `docker-compose.yml`: single-node KRaft `apache/kafka:4.4.0` pinned by digest, `127.0.0.1:9092` only, HOST/INTERNAL listeners, auto-create disabled, healthcheck; one-shot `kafka-init` creates topics from `infrastructure/kafka/topics.txt` via `create-topics.sh`.
+  - `KafkaRecordPublisher` + `PublishedRecord`: send and block for broker confirmation with a timeout.
+  - `application.yaml`: bootstrap from `AIRSPACE_KAFKA_BOOTSTRAP_SERVERS` (default `localhost:9092`), `acks=all`, idempotence on, auto-commit off, listener ack-mode `record`.
+  - Gradle: Kafka starter, Testcontainers deps; `test` excludes tag `integration`; new `integrationTest` task (not wired into `check`; CI decision is P0-04).
+  - `KafkaRoundTripIntegrationTest`: container, `@ServiceConnection`, explicit topic creation.
+    - Round trip: confirmed partition in range and offset >= 0; consumed record matches key, value, partition and offset of the broker confirmation (no hard-coded partition/offset, since keys are random).
+    - Same key: 10 sends with one key land on exactly one partition, offsets strictly increasing in send order.
+    - `consumeFirstMatching`: fresh group per call, `earliest`, auto-commit off, closed via `use {}`, bounded 10 s deadline polling at 250 ms, `fail` on timeout. No sleeps.
+- **Tests and exact results:**
+  - `docker compose up -d --wait kafka` → healthy; `docker compose up kafka-init` → created topic, 3 partitions, exit 0; re-run → exit 0 (idempotent). `docker compose ps` → `127.0.0.1:9092->9092/tcp`.
+  - Producing to `undeclared.topic` → `UNKNOWN_TOPIC_OR_PARTITION`; topic list still only `sim.aircraft.telemetry.v1`.
+  - Before stubbing, the full round-trip test passed: `integrationTest` 2 tests, 0 failures (round trip; same key → same partition). Reference copy kept outside the repo.
+  - With Compose stopped and no containers: `gradlew :apps:simulation-service:test --rerun` → 2 tests, 0 failures (unit tests need no Kafka or Docker).
+  - Final: `gradlew build :apps:simulation-service:integrationTest --rerun` → BUILD SUCCESSFUL; `KafkaRoundTripIntegrationTest` 2 tests, 0 failures; `HealthEndpointTest` 2 tests, 0 failures; `DomainModuleIsolationTest` 3 tests, 0 failures.
+- **Unverified / limitations:**
+  - Host-side client against the Compose broker (`localhost:9092` advertised listener) not exercised end to end; only port binding and in-container clients checked.
+  - Image tag is duplicated between Compose and the test (comment says keep in step).
+  - Gradle from Git Bash needs `MSYS_NO_PATHCONV=1` for `docker compose exec` paths.
+  - Same-key test shows per-key placement only while the partition count is fixed; adding partitions remaps keys (to be covered by ADR-003).
+- **Decisions requiring owner review:** ADR-003 remains Proposed.
+- **Next ticket:** P0-04.
 
 ## Session log template
 - Date / ticket / branch:

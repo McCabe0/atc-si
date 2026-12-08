@@ -1,0 +1,55 @@
+# Local development infrastructure (P0-03). Simulated data only.
+#   docker compose up -d      start Kafka and create topics
+#   docker compose down -v    stop and discard all local Kafka data
+name: airspace
+
+services:
+  kafka:
+    # Pinned by tag and digest; keep the tag in step with kafka-clients from the Spring Boot BOM
+    # and with KAFKA_IMAGE in the Testcontainers tests.
+    image: apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
+    ports:
+      # Loopback only: reachable from this machine, never from the network.
+      - "127.0.0.1:9092:9092"
+    environment:
+      # Single-node KRaft: this process is both broker and controller (no ZooKeeper).
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # HOST: apps on this machine connect to localhost:9092.
+      # INTERNAL: containers on the Compose network connect to kafka:19092.
+      # A client is redirected to the *advertised* address after its first connection,
+      # so each audience needs a listener that advertises an address it can resolve.
+      KAFKA_LISTENERS: HOST://:9092,INTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,INTERNAL://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      # Topics exist only if infrastructure/kafka/topics.txt declares them.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      # One broker cannot hold more than one replica of anything.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+  kafka-init:
+    # One-shot: creates declared topics, then exits 0. Safe to re-run (--if-not-exists).
+    image: apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+    volumes:
+      - ./infrastructure/kafka:/airspace:ro
+    entrypoint: ["/bin/bash", "/airspace/create-topics.sh"]
+    restart: "no"

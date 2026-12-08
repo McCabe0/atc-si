@@ -49,6 +49,9 @@ Stack: Kotlin, proposed JDK 21, Spring Boot/Spring Kafka, Gradle Kotlin DSL, JSO
 | JDK toolchain | 21 | `gradle/libs.versions.toml` → `jvmToolchain` | Project baseline. Policy agreed by owner: JDK 21 **or newer** is acceptable; tests assert `>= 21`. JDK 25 is installed locally; revisit at P4-04 (virtual-thread pinning, JEP 491). |
 | Kotlin Gradle plugin | 2.4.21 | `libs.versions.toml` | Embedded Kotlin of Gradle 9.9; Gradle is tested through 2.5.0-Beta1, so 2.5.0 (released 2026-12-02) deferred. Spring Boot requires ≥ 2.2.x and aligns to the plugin version. |
 | JUnit BOM | 6.1.3 | `libs.versions.toml` | Latest GA (6.2.0-M1 is a milestone). Spring Boot 4.2 defaults to JUnit 6. |
+| Kafka broker image (P0-03) | `apache/kafka:4.4.0@sha256:833b867a…f777e0f` | `docker-compose.yml` (tag + digest); tag only in `KafkaRoundTripIntegrationTest` | Official image, KRaft single node; matches `kafka-clients` from the Boot BOM. |
+| Spring Kafka / kafka-clients (P0-03) | 4.2.0 / 4.4.0 | Boot BOM (`spring-boot-starter-kafka`) | Versions not overridden. |
+| Testcontainers (P0-03) | 2.0.5 | Boot BOM imports `testcontainers-bom` | Docker tests tagged `integration`, run via `gradlew integrationTest` only. |
 | Spring Boot | 4.2.0 | `libs.versions.toml` (plugin); starters versioned by the Boot BOM via `platform(SpringBootPlugin.BOM_COORDINATES)` in apps (P0-02) | Supports Java 17–27 and Gradle 8.14+/9.x. |
 
 Gradle runs on the developer's `JAVA_HOME` (JDK 17+); compilation and tests run on the toolchain JDK, auto-detected locally (no foojay auto-provisioning; revisit for CI in P0-04). IDE: link/open the root `settings.gradle.kts`, never a module build file.
