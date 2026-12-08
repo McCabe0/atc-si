@@ -7,7 +7,7 @@ Agreed in principle = user confirmed the goal, not every implementation detail. 
 | ADR-001 | [Event-driven architecture](001-event-driven-architecture.md) | Accepted (2026-12-08) |
 | ADR-002 | [Concurrent aircraft execution](002-concurrent-aircraft-execution.md) | Agreed in principle |
 | ADR-003 | [Kafka topics and partitioning](003-kafka-topics-and-partitioning.md) | Proposed |
-| ADR-004 | [Aircraft lifecycle state machine](004-aircraft-lifecycle-state-machine.md) | Proposed |
+| ADR-004 | [Aircraft lifecycle state machine](004-aircraft-lifecycle-state-machine.md) | Accepted (2026-12-08) |
 | ADR-005 | [Runway resource coordination](005-runway-resource-coordination.md) | Proposed |
 | ADR-006 | [Event persistence and recovery](006-event-persistence-and-recovery.md) | Proposed |
 | ADR-007 | [Controller operating modes](007-controller-operating-modes.md) | Agreed in principle |
