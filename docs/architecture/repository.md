@@ -49,7 +49,7 @@ Stack: Kotlin, proposed JDK 21, Spring Boot/Spring Kafka, Gradle Kotlin DSL, JSO
 | JDK toolchain | 21 | `gradle/libs.versions.toml` → `jvmToolchain` | Project baseline. Policy agreed by owner: JDK 21 **or newer** is acceptable; tests assert `>= 21`. JDK 25 is installed locally; revisit at P4-04 (virtual-thread pinning, JEP 491). |
 | Kotlin Gradle plugin | 2.4.21 | `libs.versions.toml` | Embedded Kotlin of Gradle 9.9; Gradle is tested through 2.5.0-Beta1, so 2.5.0 (released 2026-12-02) deferred. Spring Boot requires ≥ 2.2.x and aligns to the plugin version. |
 | JUnit BOM | 6.1.3 | `libs.versions.toml` | Latest GA (6.2.0-M1 is a milestone). Spring Boot 4.2 defaults to JUnit 6. |
-| Spring Boot (target, not yet added) | 4.2.0 | — (added in P0-02) | Supports Java 17–27 and Gradle 8.14+/9.x. |
+| Spring Boot | 4.2.0 | `libs.versions.toml` (plugin); starters versioned by the Boot BOM via `platform(SpringBootPlugin.BOM_COORDINATES)` in apps (P0-02) | Supports Java 17–27 and Gradle 8.14+/9.x. |
 
 Gradle runs on the developer's `JAVA_HOME` (JDK 17+); compilation and tests run on the toolchain JDK, auto-detected locally (no foojay auto-provisioning; revisit for CI in P0-04). IDE: link/open the root `settings.gradle.kts`, never a module build file.
 

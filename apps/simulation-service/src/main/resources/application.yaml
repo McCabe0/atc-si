@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: simulation-service
+  threads:
+    virtual:
+      # Platform threads first (ADR-002); virtual threads are a later comparison (ADR-023, P4-04).
+      enabled: false
+
+server:
+  # Local-only until security is designed (security-observability.md).
+  address: 127.0.0.1
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
