@@ -1,7 +1,7 @@
 # ADR-009: Logical simulation clock
 
-**Status:** Proposed  
-**Review date:** TBD  
+**Status:** Accepted (2026-12-08, owner)  
+**Review date:** 2026-12-08  
 **Scope:** educational simulator only
 
 ## Context and decision drivers

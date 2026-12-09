@@ -13,6 +13,9 @@ kotlin {
 }
 
 dependencies {
+    // api: AircraftState exposes SimulationId/LogicalTick, so users of this module see them too.
+    api(project(":modules:simulation-clock"))
+
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

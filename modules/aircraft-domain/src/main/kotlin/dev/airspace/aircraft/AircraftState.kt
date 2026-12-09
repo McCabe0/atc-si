@@ -1,5 +1,8 @@
 package dev.airspace.aircraft
 
+import dev.airspace.clock.LogicalTick
+import dev.airspace.clock.SimulationId
+
 /**
  * Immutable snapshot of one aircraft (ADR-004). Only the aircraft's own mailbox (P1-04) ever
  * produces the next snapshot, via [AircraftReducer]; nobody mutates one in place.

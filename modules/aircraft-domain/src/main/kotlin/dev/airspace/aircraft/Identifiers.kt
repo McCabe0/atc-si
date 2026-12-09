@@ -4,15 +4,9 @@ package dev.airspace.aircraft
 // can never be passed where a RequestId is expected. Validation checks format only: uniqueness
 // is enforced where IDs are created and registered, not by the type.
 
-private val ID_FORMAT = Regex("[A-Za-z0-9-]+")
+// SimulationId lives in modules/simulation-clock (dev.airspace.clock): sessions own it (P1-02).
 
-/** One simulation session. A reset creates a new SimulationId (simulation-clock.md). */
-@JvmInline
-value class SimulationId(val value: String) {
-    init {
-        require(ID_FORMAT.matches(value)) { "SimulationId must be letters, digits or '-', was '$value'" }
-    }
-}
+private val ID_FORMAT = Regex("[A-Za-z0-9-]+")
 
 /** Stable key of one simulated aircraft within a session. Later the Kafka record key. */
 @JvmInline

@@ -12,7 +12,7 @@ Agreed in principle = user confirmed the goal, not every implementation detail. 
 | ADR-006 | [Event persistence and recovery](006-event-persistence-and-recovery.md) | Proposed |
 | ADR-007 | [Controller operating modes](007-controller-operating-modes.md) | Agreed in principle |
 | ADR-008 | [Aircraft communication protocol](008-aircraft-communication-protocol.md) | Proposed |
-| ADR-009 | [Logical simulation clock](009-logical-simulation-clock.md) | Proposed |
+| ADR-009 | [Logical simulation clock](009-logical-simulation-clock.md) | Accepted (2026-12-08) |
 | ADR-010 | [Toy conflict computation](010-toy-conflict-computation.md) | Proposed |
 | ADR-011 | [Spatial partitioning](011-spatial-partitioning.md) | Proposed |
 | ADR-012 | [Multiple airport coordination](012-multiple-airport-coordination.md) | Proposed |

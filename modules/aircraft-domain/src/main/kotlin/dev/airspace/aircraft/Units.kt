@@ -38,13 +38,4 @@ data class Velocity(
     }
 }
 
-/**
- * Logical simulation time (ADR-009): a tick index, not wall-clock time. The domain never reads a clock.
- * Tick duration and ordering rules (old tick ignored) arrive in P1-02.
- */
-@JvmInline
-value class LogicalTick(val index: Long) {
-    init {
-        require(index >= 0) { "index must be positive, was $index" }
-    }
-}
+// LogicalTick lives in modules/simulation-clock (dev.airspace.clock): the clock owns time (P1-02).

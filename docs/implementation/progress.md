@@ -8,7 +8,8 @@ This file is the durable handoff between coding sessions.
 | P0-02 | Done | `:apps:simulation-service` on Spring Boot 4.2.0; health test 2 tests, 0 failures; domain runtime classpath Spring-free; local `/actuator/health` UP |
 | P0-03 | Done | Compose KRaft broker + declared-topic provisioning; `KafkaRecordPublisher`; Testcontainers round trip `integrationTest` 2 tests, 0 failures |
 | P0-04 | Done | GitHub Actions `build` + `integration` jobs green on first run; developer setup in README; fresh clone build + integration tests green; LF fix for container-mounted files |
-| P1-01 | In review | Typed IDs, units, `AircraftState` invariants and pure `AircraftReducer`; 27 domain tests green (30 incl. isolation); awaiting owner review and commit |
+| P1-01 | Done | Typed IDs, units, `AircraftState` invariants, pure `AircraftReducer` (ADR-004); 30 domain tests green; owner accepted 2026-12-08 (PR open, merge pending) |
+| P1-02 | Done | `simulation-clock` module: session lifecycle + manual clock; per-tick movement, `STALE_TICK` / `WRONG_SESSION` in `AircraftReducer`; 59 domain tests green; owner accepted 2026-12-09 |
 
 ## Session log
 
@@ -103,7 +104,7 @@ This file is the durable handoff between coding sessions.
 - **Decisions requiring owner review:** ADR-003 still Proposed.
 - **Next ticket:** P1-01.
 
-### 2026-12-08 / P1-01 (in review) / branch `p1-01-aircraft-domain`
+### 2026-12-08 / P1-01 / branch `p1-01-aircraft-domain`
 - **Requirements and ADRs referenced:** roadmap.md P1-01; ACR-002, ACR-004; ADR-004, ADR-021; domain-model.md; test-strategy.md.
 - **Owner decisions:** ADR-004 accepted (2026-12-08); rejections are returned as `TransitionResult.Rejected(reason)`, not thrown; a new aircraft starts at version 0; ground rule is one-way (PARKED/TAXIING/LANDED ⇒ altitude 0, other phases any altitude); callsign format 3 uppercase letters + 3 digits; `AircraftId` ≤ 20 chars of `[A-Za-z0-9-]`.
 - **Who wrote what:** owner wrote identifier, Position/Velocity/LogicalTick validation, the version check and the first reducer branches, plus the identifier/callsign/blank-ID tests; Claude scaffolded types, fixed review findings on request (Callsign/AircraftId `require`, inverted ground check, `else ->` syntax, BeginDescent edge), wrote `advance`/`rejected`, the remaining 9 reducer branches and the Position/Velocity/tick/state/reducer tests at the owner's request.
@@ -119,8 +120,26 @@ This file is the durable handoff between coding sessions.
   - Tick ordering (older tick than `lastTick`) is not checked; P1-02 scope.
   - Altitude/phase coupling beyond the one-way ground rule deferred to movement (P1-02/P1-05).
   - ID uniqueness is not enforced by the types; suggested scheme (session UUID, `AC-0001`, `<aircraft>-R<n>`) not yet written into docs.
-- **Remaining for Done:** owner review of the reducer and tests; commit; PR.
+- **Status:** owner marked Done 2026-12-08. Committed `d0a4d22`, pushed `p1-01-aircraft-domain`; PR opened by owner. CI result on this branch not observed from this machine (private repo, no `gh`); merge pending. P1-02 branches from this branch.
 - **Next ticket:** P1-02.
+
+### 2026-12-09 / P1-02 / branch `p1-02-clock-session`
+- **Requirements and ADRs referenced:** roadmap.md P1-02; SIM-001, SIM-002; INV-007, INV-008; ADR-009 (accepted 2026-12-08), ADR-004, ADR-021; simulation-clock.md; domain-model.md; test-strategy.md.
+- **Owner decisions:** ADR-009 accepted; any input with `tick < lastTick` is `STALE_TICK` (same tick allowed); `TickElapsed` must be strictly newer than `lastTick`, so an aircraft created at tick N first moves on tick N+1 (session keeps issuing tick 0 first); altitude clamped at 0.
+- **Who wrote what:** Claude scaffolded the API (2026-12-08), then on the owner's request (2026-12-09) wrote the production code and all tests.
+- **Changes made:**
+  - New `modules/simulation-clock` (`dev.airspace.clock`): `SimulationId`, `LogicalTick` moved from aircraft-domain; `Tick` (duration > 0); `SimulationSession` + `SessionReducer` (lifecycle table in simulation-clock.md, manual `AdvanceTick`); isolation test. `aircraft-domain` now depends on it.
+  - `aircraft-domain`: `Motion.advance`; `AircraftInput.TickElapsed`; reducer rejects older inputs (`STALE_TICK`) before the phase table, and `TickElapsed` checks session (`WRONG_SESSION`), strict ordering, LANDED; ground phases stay at altitude 0; pending request kept.
+  - Docs: domain-model.md (TickElapsed row, tick ordering, movement formula); simulation-clock.md (implemented lifecycle table).
+- **Tests and exact results:**
+  - `gradlew :modules:simulation-clock:test :modules:aircraft-domain:test --rerun` → `SessionReducerTest` 11/0 failures, `ClockModuleIsolationTest` 3/0, `AircraftReducerTest` 22/0, `MotionTest` 6/0, `AircraftStateTest` 6/0, `UnitsAndIdentifiersTest` 8/0, `DomainModuleIsolationTest` 3/0 (59 total).
+  - Mutation check: duplicate `TickElapsed` allowed (`<=` → `<`) → 2 reducer tests failed; restored → green.
+  - `gradlew build` → exit 0.
+- **Unverified / limitations:**
+  - "Pause means no movement" is tested as the session refusing `AdvanceTick` plus the aircraft moving only for delivered ticks; no component yet connects the two (P1-04/P1-05).
+  - Speed multiplier, lag and real-time scheduling not in scope (P1-05).
+  - P1-01 PR merge / CI on this branch not observed from this machine.
+- **Next ticket:** P1-03.
 
 ## Session log template
 - Date / ticket / branch:
