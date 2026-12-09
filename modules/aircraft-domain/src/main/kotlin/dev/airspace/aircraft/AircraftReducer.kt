@@ -16,6 +16,12 @@ enum class RejectionReason {
 
     /** A permission whose requestId does not match the outstanding request (unrelated or duplicate). */
     UNKNOWN_REQUEST,
+
+    /** P1-02: the input's tick is older than lastTick (or a duplicate TickElapsed). Time never goes back (INV-008). */
+    STALE_TICK,
+
+    /** P1-02: a TickElapsed from a different session than the aircraft's (e.g. issued before a reset). */
+    WRONG_SESSION,
 }
 
 /**
@@ -25,8 +31,17 @@ enum class RejectionReason {
 object AircraftReducer {
 
     // Transition table: docs/architecture/domain-model.md. One branch per input type; each branch is one table row.
-    fun apply(state: AircraftState, input: AircraftInput): TransitionResult =
+    fun apply(state: AircraftState, input: AircraftInput): TransitionResult {
+        // INV-008: time never goes backwards. Any input older than lastTick is ignored. Several
+        // inputs may share one tick, so an equal tick is fine (except TickElapsed, see below).
+        if (input.tick.index < state.lastTick.index) return rejected(RejectionReason.STALE_TICK)
+        return applyInOrder(state, input)
+    }
+
+    private fun applyInOrder(state: AircraftState, input: AircraftInput): TransitionResult =
         when (input) {
+            is AircraftInput.TickElapsed -> elapse(state, input)
+
             is AircraftInput.StartTaxi ->
                 if (state.phase == AircraftPhase.PARKED) advance(state, input, to = AircraftPhase.TAXIING)
                 else rejected(RejectionReason.NOT_ALLOWED_IN_PHASE)
@@ -93,6 +108,26 @@ object AircraftReducer {
                 if (state.phase == AircraftPhase.LANDING) advance(state, input, to = AircraftPhase.APPROACHING)
                 else rejected(RejectionReason.NOT_ALLOWED_IN_PHASE)
         }
+
+    private val GROUND_PHASES = setOf(AircraftPhase.PARKED, AircraftPhase.TAXIING, AircraftPhase.LANDED)
+
+    /**
+     * Movement for one clock tick. Checks, in order:
+     *  1. another session's tick (e.g. issued before a reset, INV-007) -> WRONG_SESSION;
+     *  2. a tick not after lastTick (duplicate redelivery, or the tick the aircraft was created at) -> STALE_TICK;
+     *  3. LANDED aircraft do not move -> NOT_ALLOWED_IN_PHASE.
+     * The phase never changes here. Ground phases stay at altitude 0 whatever the vertical speed.
+     */
+    private fun elapse(state: AircraftState, input: AircraftInput.TickElapsed): TransitionResult {
+        val clockTick = input.clockTick
+        if (clockTick.simulationId != state.simulationId) return rejected(RejectionReason.WRONG_SESSION)
+        if (clockTick.index.index <= state.lastTick.index) return rejected(RejectionReason.STALE_TICK)
+        if (state.phase == AircraftPhase.LANDED) return rejected(RejectionReason.NOT_ALLOWED_IN_PHASE)
+
+        val moved = Motion.advance(state.position, state.velocity, seconds = clockTick.durationMillis / 1_000.0)
+        val position = if (state.phase in GROUND_PHASES) moved.copy(altitudeMetres = 0.0) else moved
+        return advance(state, input, to = state.phase, outstandingRequest = state.outstandingRequest, position = position)
+    }
 
     private fun advance(
         state: AircraftState,

@@ -1,5 +1,8 @@
 package dev.airspace.aircraft
 
+import dev.airspace.clock.LogicalTick
+import dev.airspace.clock.Tick
+
 /**
  * Everything that can happen to an aircraft, as data (ADR-004). Each input carries the logical
  * tick it belongs to. Sealed: `when (input)` must handle every case, and the compiler checks it.
@@ -36,4 +39,13 @@ sealed interface AircraftInput {
 
     /** Toy go-around (domain-model.md): LANDING back to APPROACHING. */
     data class GoAround(override val tick: LogicalTick) : AircraftInput
+
+    /**
+     * P1-02: simulated time passed. Moves the aircraft by its velocity for [clockTick].durationMillis;
+     * does not change the phase. Rejected if older than lastTick (STALE_TICK) or from another
+     * session (WRONG_SESSION).
+     */
+    data class TickElapsed(val clockTick: Tick) : AircraftInput {
+        override val tick: LogicalTick get() = clockTick.index
+    }
 }

@@ -1,5 +1,8 @@
 package dev.airspace.aircraft
 
+import dev.airspace.clock.LogicalTick
+import dev.airspace.clock.SimulationId
+
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test

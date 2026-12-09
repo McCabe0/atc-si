@@ -1,5 +1,9 @@
 package dev.airspace.aircraft
 
+import dev.airspace.clock.LogicalTick
+import dev.airspace.clock.SimulationId
+import dev.airspace.clock.Tick
+
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
@@ -32,7 +36,9 @@ class AircraftReducerTest {
         (AircraftPhase.AWAITING_LANDING to AircraftInput.LandingPermissionGranted::class) to AircraftPhase.LANDING,
         (AircraftPhase.LANDING to AircraftInput.Touchdown::class) to AircraftPhase.LANDED,
         (AircraftPhase.LANDING to AircraftInput.GoAround::class) to AircraftPhase.APPROACHING,
-    )
+    ) + AircraftPhase.entries
+        .filter { it != AircraftPhase.LANDED }
+        .associate { (it to AircraftInput.TickElapsed::class) to it } // time passes; phase unchanged
 
     /** One sample of every input type. Permissions carry [request], which [stateIn] makes outstanding. */
     private val samples: List<AircraftInput> = listOf(
@@ -47,6 +53,7 @@ class AircraftReducerTest {
         AircraftInput.LandingPermissionGranted(tick, request),
         AircraftInput.Touchdown(tick),
         AircraftInput.GoAround(tick),
+        AircraftInput.TickElapsed(Tick(simulationId, tick, durationMillis = 1_000)),
     )
 
     /**
@@ -59,6 +66,7 @@ class AircraftReducerTest {
         is AircraftInput.LiftOff, is AircraftInput.ReachCruise, is AircraftInput.BeginDescent,
         is AircraftInput.BeginApproach, is AircraftInput.ReachLandingHold, is AircraftInput.LandingPermissionGranted,
         is AircraftInput.Touchdown, is AircraftInput.GoAround -> Unit
+        is AircraftInput.TickElapsed -> Unit
     }
 
     /** A valid aircraft in [phase]: AWAITING phases get [request] as their outstanding request. */
@@ -267,5 +275,105 @@ class AircraftReducerTest {
             ),
             effects,
         )
+    }
+
+    // ---- P1-02: movement per tick and tick ordering (INV-007, INV-008) ----
+
+    private fun clockTick(index: Long, durationMillis: Long = 1_000, session: SimulationId = simulationId) =
+        AircraftInput.TickElapsed(Tick(session, LogicalTick(index), durationMillis))
+
+    /** Cruising east at 200 m/s, climbing at 5 m/s, last updated at tick 0. */
+    private fun cruisingEast() = stateIn(AircraftPhase.CRUISING, altitudeMetres = 3_000.0)
+        .copy(velocity = Velocity(200.0, 90.0, 5.0))
+
+    @Test
+    fun `one tick moves the aircraft by velocity times tick duration and keeps its phase`() {
+        val state = cruisingEast()
+
+        val next = assertAccepted(AircraftReducer.apply(state, clockTick(1, durationMillis = 2_000))).next
+
+        // 2 s at 200 m/s east = +400 m x; 2 s at +5 m/s = +10 m altitude.
+        assertEquals(500.0, next.position.xMetres, 1e-9)
+        assertEquals(200.0, next.position.yMetres, 1e-9)
+        assertEquals(3_010.0, next.position.altitudeMetres, 1e-9)
+        assertEquals(AircraftPhase.CRUISING, next.phase)
+        assertEquals(LogicalTick(1), next.lastTick)
+        assertEquals(state.version + 1, next.version)
+    }
+
+    @Test
+    fun `consecutive ticks accumulate movement`() {
+        var state = cruisingEast()
+        for (index in 1L..10L) state = assertAccepted(AircraftReducer.apply(state, clockTick(index))).next
+
+        assertEquals(100.0 + 10 * 200.0, state.position.xMetres, 1e-9)
+        assertEquals(LogicalTick(10), state.lastTick)
+    }
+
+    @Test
+    fun `a duplicate or older tick is ignored`() {
+        val afterTick3 = assertAccepted(AircraftReducer.apply(cruisingEast(), clockTick(3))).next
+        val stale = TransitionResult.Rejected(RejectionReason.STALE_TICK)
+
+        assertEquals(stale, AircraftReducer.apply(afterTick3, clockTick(3)), "duplicate redelivery")
+        assertEquals(stale, AircraftReducer.apply(afterTick3, clockTick(2)), "older tick")
+    }
+
+    @Test
+    fun `the tick the aircraft was last updated at does not move it again`() {
+        // stateIn() is at lastTick 0, so clock tick 0 is already accounted for.
+        assertEquals(
+            TransitionResult.Rejected(RejectionReason.STALE_TICK),
+            AircraftReducer.apply(cruisingEast(), clockTick(0)),
+        )
+    }
+
+    @Test
+    fun `a tick from another session is rejected`() {
+        assertEquals(
+            TransitionResult.Rejected(RejectionReason.WRONG_SESSION),
+            AircraftReducer.apply(cruisingEast(), clockTick(1, session = SimulationId("sim-old"))),
+        )
+    }
+
+    @Test
+    fun `any input older than the last tick is stale but the same tick is allowed`() {
+        val parkedAtTick5 = stateIn(AircraftPhase.PARKED).copy(lastTick = LogicalTick(5))
+
+        assertEquals(
+            TransitionResult.Rejected(RejectionReason.STALE_TICK),
+            AircraftReducer.apply(parkedAtTick5, AircraftInput.StartTaxi(LogicalTick(3))),
+        )
+        assertAccepted(AircraftReducer.apply(parkedAtTick5, AircraftInput.StartTaxi(LogicalTick(5))))
+    }
+
+    @Test
+    fun `a ground phase stays at altitude 0 even with a vertical speed`() {
+        val taxiing = stateIn(AircraftPhase.TAXIING).copy(velocity = Velocity(10.0, 0.0, 3.0))
+
+        val next = assertAccepted(AircraftReducer.apply(taxiing, clockTick(1))).next
+
+        assertEquals(0.0, next.position.altitudeMetres)
+        assertEquals(210.0, next.position.yMetres, 1e-9)
+    }
+
+    @Test
+    fun `a tick keeps the outstanding request while awaiting permission`() {
+        val waiting = stateIn(AircraftPhase.AWAITING_TAKEOFF)
+
+        val next = assertAccepted(AircraftReducer.apply(waiting, clockTick(1))).next
+
+        assertEquals(request, next.outstandingRequest)
+        assertEquals(emptyList<AircraftEffect>(), assertAccepted(AircraftReducer.apply(waiting, clockTick(1))).effects)
+    }
+
+    @Test
+    fun `no ticks while paused means no movement`() {
+        // Pause is the session refusing AdvanceTick (SessionReducerTest). Here: ticks 1, 2, then a
+        // pause (nothing delivered), then 3. Movement equals exactly three ticks, with no catch-up.
+        var state = cruisingEast()
+        for (index in listOf(1L, 2L, 3L)) state = assertAccepted(AircraftReducer.apply(state, clockTick(index))).next
+
+        assertEquals(100.0 + 3 * 200.0, state.position.xMetres, 1e-9)
     }
 }

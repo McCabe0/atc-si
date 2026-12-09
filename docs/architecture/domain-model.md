@@ -53,9 +53,16 @@ Every accepted transition: `version + 1`, `lastTick = input.tick`. Any (phase, i
 | AWAITING_LANDING | LandingPermissionGranted(requestId) | `requestId == outstandingRequest`, else `UNKNOWN_REQUEST` | LANDING | `outstandingRequest = null` |
 | LANDING | Touchdown | — | LANDED | — |
 | LANDING | GoAround | — | APPROACHING | — (a new landing request is needed) |
+| any phase except LANDED | TickElapsed(clockTick) | same session, else `WRONG_SESSION`; `clockTick.index > lastTick`, else `STALE_TICK` | same phase | position moved by `Motion.advance` for `durationMillis`; ground phases kept at altitude 0; `outstandingRequest` kept |
 | LANDED | — | — | — | terminal |
 
-Invariant on every snapshot: `outstandingRequest != null` exactly in AWAITING_TAKEOFF and AWAITING_LANDING. A duplicate permission arriving after the aircraft has moved on is rejected (`NOT_ALLOWED_IN_PHASE`), so it can never cause a second transition. Movement-driven triggers (when cruise is reached etc.) arrive with P1-02/P1-05; tick ordering (old tick ignored) is P1-02.
+Invariant on every snapshot: `outstandingRequest != null` exactly in AWAITING_TAKEOFF and AWAITING_LANDING. A duplicate permission arriving after the aircraft has moved on is rejected (`NOT_ALLOWED_IN_PHASE`), so it can never cause a second transition. Movement-driven triggers (when cruise is reached etc.) arrive with P1-05.
+
+### Tick ordering and movement (P1-02, ADR-009 accepted)
+
+- Checked before the table: any input with `tick < lastTick` is rejected with `STALE_TICK` (INV-008). Several inputs may share one tick, so `tick == lastTick` is allowed for non-tick inputs.
+- `TickElapsed` must be strictly newer than `lastTick`: a duplicate redelivery is `STALE_TICK`, and an aircraft created at tick N first moves on tick N+1 (owner decision 2026-12-09).
+- Movement (`Motion.advance`): `x += speed·sin(heading)·dt`, `y += speed·cos(heading)·dt`, `alt = max(0, alt + verticalSpeed·dt)`, `dt = durationMillis / 1000` s. Floating point: tests compare within 1e-9 m.
 
 Axis and heading convention (P1-01): +x east, +y north, altitude ≥ 0 metres up from fictional ground. Heading in degrees `[0, 360)`, 0 = +y (north), clockwise. Ground speed ≥ 0 m/s; vertical speed may be negative.
 
