@@ -18,4 +18,5 @@ rootProject.name = "airspace"
 // Add modules only when a ticket needs them (ADR-022).
 include(":modules:simulation-clock")
 include(":modules:aircraft-domain")
+include(":modules:scenario-engine")
 include(":apps:simulation-service")

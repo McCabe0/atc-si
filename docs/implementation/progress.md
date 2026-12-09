@@ -8,8 +8,9 @@ This file is the durable handoff between coding sessions.
 | P0-02 | Done | `:apps:simulation-service` on Spring Boot 4.2.0; health test 2 tests, 0 failures; domain runtime classpath Spring-free; local `/actuator/health` UP |
 | P0-03 | Done | Compose KRaft broker + declared-topic provisioning; `KafkaRecordPublisher`; Testcontainers round trip `integrationTest` 2 tests, 0 failures |
 | P0-04 | Done | GitHub Actions `build` + `integration` jobs green on first run; developer setup in README; fresh clone build + integration tests green; LF fix for container-mounted files |
-| P1-01 | Done | Typed IDs, units, `AircraftState` invariants, pure `AircraftReducer` (ADR-004); 30 domain tests green; owner accepted 2026-12-08 (PR open, merge pending) |
-| P1-02 | Done | `simulation-clock` module: session lifecycle + manual clock; per-tick movement, `STALE_TICK` / `WRONG_SESSION` in `AircraftReducer`; 59 domain tests green; owner accepted 2026-12-09 |
+| P1-01 | Done | Typed IDs, units, `AircraftState` invariants, pure `AircraftReducer` (ADR-004); 30 domain tests green; owner accepted 2026-12-08; merged to `main` (PR #3) |
+| P1-02 | Done | `simulation-clock` module: session lifecycle + manual clock; per-tick movement, `STALE_TICK` / `WRONG_SESSION` in `AircraftReducer`; 59 domain tests green; owner accepted 2026-12-09; merged to `main` (PR #4, `41e6598`) |
+| P1-03 | In review | `scenario-engine`: `RegisterAircraft`, validated `ScenarioFixture` + SHA-256 digest, seeded `RandomScenario` (one stream per aircraft), named `Fixtures`; 54 module tests green; golden digest seed 42 pinned |
 
 ## Session log
 
@@ -120,7 +121,7 @@ This file is the durable handoff between coding sessions.
   - Tick ordering (older tick than `lastTick`) is not checked; P1-02 scope.
   - Altitude/phase coupling beyond the one-way ground rule deferred to movement (P1-02/P1-05).
   - ID uniqueness is not enforced by the types; suggested scheme (session UUID, `AC-0001`, `<aircraft>-R<n>`) not yet written into docs.
-- **Status:** owner marked Done 2026-12-08. Committed `d0a4d22`, pushed `p1-01-aircraft-domain`; PR opened by owner. CI result on this branch not observed from this machine (private repo, no `gh`); merge pending. P1-02 branches from this branch.
+- **Status:** owner marked Done 2026-12-08. Committed `d0a4d22`, pushed `p1-01-aircraft-domain`; PR opened by owner and merged as PR #3 (`2628fec`). CI result not observed from this machine (private repo, no `gh`). P1-02 branched from this branch.
 - **Next ticket:** P1-02.
 
 ### 2026-12-09 / P1-02 / branch `p1-02-clock-session`
@@ -140,6 +141,26 @@ This file is the durable handoff between coding sessions.
   - Speed multiplier, lag and real-time scheduling not in scope (P1-05).
   - P1-01 PR merge / CI on this branch not observed from this machine.
 - **Next ticket:** P1-03.
+
+### 2026-12-09 / P1-03 / branch `p1-03-scenario-generator`
+- **Requirements and ADRs referenced:** roadmap.md P1-03; ACR-001, ACR-008; SIM-004, SIM-005; NFR-009; ADR-026 (accepted 2026-12-09), ADR-021; simulation-clock.md; test-strategy.md. Ticket: `docs/implementation/tickets/P1-03-scenario-generator.md`.
+- **Owner decisions:** ADR-026 accepted; population cap 999 (3-digit callsign numbers); a PARKED registration above altitude 0 fails at registration; `lastTick = spawnTick`.
+- **Who wrote what:** Claude scaffolded the module and ticket; owner wrote P1-03a (`RegisterAircraft` checks and `toInitialState`); Claude wrote all tests, and the code for P1-03b–e at the owner's request.
+- **Changes made:**
+  - New `modules/scenario-engine` (`dev.airspace.scenario`): `RegisterAircraft`, `ScenarioFixture` (cap, uniqueness, stable order, `of()`, `digest()`), `ScenarioConfig` + `RandomScenario` (`java.util.SplittableRandom`, one stream per aircraft from seed xor index·golden gamma), `Fixtures` (two competing departures, crossing paths, mixed 100). Isolation test.
+  - Ids/callsigns padded with `padStart` instead of `String.format` (default locale could change digits and break cross-machine digests).
+  - Docs: ADR-026 Accepted; simulation-clock.md "Implemented (P1-03)"; ticket file; P1-01/P1-02 merge notes corrected.
+- **Tests and exact results:**
+  - `gradlew :modules:scenario-engine:test --rerun` → `RegisterAircraftTest` 7/0 failures, `ScenarioFixtureTest` 14/0, `ScenarioDigestTest` 7/0, `RandomScenarioTest` 18/0, `FixturesTest` 6/0, `ScenarioModuleIsolationTest` 2/0 (54 total).
+  - Golden digest, default config population 50 / window 30 / departure share 0.4, seed 42: `8dc18b81dc25f7f3d76df0978546a859a5919779122b5c361f45b7f294394243` (stable across separate Gradle test runs).
+  - Canonical-text digest pinned against an externally computed SHA-256 (`sha256sum`).
+  - Mutation checks: swapping the x/y draw order → 1 failure (golden digest); stream ignoring the aircraft index → 4 failures; restored → green.
+  - `gradlew build` → exit 0.
+- **Unverified / limitations:**
+  - Cross-machine digest equality only argued (fixed text, UTF-8, `\n`, locale-free padding, specified `SplittableRandom` algorithm); only one machine and JDK tested. CI (Linux) will run the golden test on push.
+  - Arrivals have vertical speed 0; routes, aircraft types and weather fixtures not modelled.
+  - Owner has not yet walked through the "can explain" items in the ticket.
+- **Next ticket:** P1-04.
 
 ## Session log template
 - Date / ticket / branch:
