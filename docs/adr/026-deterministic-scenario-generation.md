@@ -1,7 +1,7 @@
 # ADR-026: Deterministic scenario generation
 
-**Status:** Proposed  
-**Review date:** TBD  
+**Status:** Accepted (2026-12-09, owner)  
+**Review date:** 2026-12-09  
 **Scope:** educational simulator only
 
 ## Context and decision drivers

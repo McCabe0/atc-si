@@ -29,7 +29,7 @@ Agreed in principle = user confirmed the goal, not every implementation detail. 
 | ADR-023 | [Interchangeable concurrency engines](023-interchangeable-concurrency-engines.md) | Proposed |
 | ADR-024 | [Controller authority and state ownership](024-controller-authority-and-state-ownership.md) | Proposed |
 | ADR-025 | [Event schema versioning](025-event-schema-versioning.md) | Proposed |
-| ADR-026 | [Deterministic scenario generation](026-deterministic-scenario-generation.md) | Proposed |
+| ADR-026 | [Deterministic scenario generation](026-deterministic-scenario-generation.md) | Accepted (2026-12-09) |
 | ADR-027 | [Traditional radar rendering](027-traditional-radar-rendering.md) | Proposed |
 | ADR-028 | [Distributed ownership and failover](028-distributed-ownership-and-failover.md) | Deferred |
 | ADR-029 | [Worldwide coordinate system](029-worldwide-coordinate-system.md) | Deferred |

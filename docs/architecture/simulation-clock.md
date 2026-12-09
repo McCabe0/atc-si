@@ -27,3 +27,14 @@ Module `modules/simulation-clock` (`dev.airspace.clock`), pure Kotlin; owns `Sim
 | RUNNING | AdvanceTick | RUNNING, issues the next tick |
 
 STOPPED and FAILED are terminal. Ticks are 0, 1, 2, … with no gaps, across pauses too; only a RUNNING session issues them, so pause means no movement and resume continues at the next index. Reset is `SimulationSession.create(newId)`; the old timeline is never rewound. The manual clock is calling `AdvanceTick` directly; P1-05's real-time scheduler will call the same command.
+
+## Implemented (P1-03, ADR-026 accepted 2026-12-09)
+
+Module `modules/scenario-engine` (`dev.airspace.scenario`), pure Kotlin, depends on `aircraft-domain`.
+
+- `RegisterAircraft`: the single output of every generator (id, callsign, spawn tick, phase, position, velocity). Starting phases: PARKED (altitude 0, checked at registration) or CRUISING/DESCENDING/APPROACHING. `toInitialState()` gives version 0, `lastTick = spawnTick`, no request; with the P1-02 rule the aircraft first moves on `spawnTick + 1`.
+- `ScenarioFixture`: 1–999 aircraft (cap = 3-digit callsign numbers), unique ids and callsigns, stable order (spawn tick, then id). `of()` sorts; the constructor only checks. `digest()` = SHA-256 of a canonical text (simulation id line, then `id|callsign|tick|phase|x|y|alt|speed|heading|verticalSpeed` per aircraft, `\n` line endings, UTF-8).
+- `RandomScenario.generate(simulationId, ScenarioConfig, seed)`: one `java.util.SplittableRandom` stream per aircraft, derived from (seed, aircraft number), so adding aircraft never changes existing ones. Draws happen in a fixed order. Departures: PARKED, stationary. Arrivals: random arrival phase, altitude/speed from config ranges, any heading, vertical speed 0 (profiles arrive with P1-05). Ids/callsigns zero-padded with `padStart`, not `String.format`, so the default locale cannot change digits.
+- `Fixtures`: `twoCompetingDepartures`, `crossingPaths` (meet at the origin after 50 s), `mixed100(seed)`.
+- Not yet: routes/waypoints (ACR-003), aircraft types, weather fixture. Route and type are listed above but not modelled.
+- Determinism scope: the same seed reproduces the **fixture**, not a distributed run; real-time interleavings are not deterministic (ADR-026).

@@ -31,9 +31,6 @@ data class AircraftState(
             "outstandingRequest must be set exactly in AWAITING_TAKEOFF/AWAITING_LANDING; " +
                 "phase=$phase, outstandingRequest=$outstandingRequest"
         }
-
-        // One-way rule: IF a ground phase THEN altitude 0. Other phases may be at any altitude
-        // (AWAITING_TAKEOFF and TAKING_OFF are on the runway; movement arrives in P1-02).
         val isGroundPhase = phase == AircraftPhase.PARKED ||
             phase == AircraftPhase.TAXIING ||
             phase == AircraftPhase.LANDED
